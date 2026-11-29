@@ -127,15 +127,9 @@ clone_all() {
 }
 
 # ------------------------------------------------------------
-# Start selected stack
+# Check prerequisites for build and start
 # ------------------------------------------------------------
-start_stack() {
-    clear
-    echo "========================================"
-    echo "      START: $COMPOSE_FILE"
-    echo "========================================"
-    echo
-
+check_stack() {
     if ! docker info >/dev/null 2>&1; then
         echo "[ERROR] Docker is not running. Start Docker and retry."
         return 1
@@ -165,20 +159,17 @@ start_stack() {
             fi
         done
     fi
-
-    docker compose -f "$COMPOSE_FILE" up -d
-    local exitcode=$?
-
-    echo
-    if [[ $exitcode -ne 0 ]]; then
-        echo "========================================"
-        echo "[ERROR] Docker Compose failed with exit code $exitcode."
-        echo "        Read the messages above before continuing."
-        echo "========================================"
-    else
-        echo "[SUCCESS] $COMPOSE_FILE started."
-    fi
     return 0
+}
+
+start_local() {
+    check_stack || return 1
+    bash scripts/start-local.sh "$COMPOSE_FILE"
+}
+
+start_in_containers() {
+    check_stack || return 1
+    docker compose -f "$COMPOSE_FILE" up -d "$@"
 }
 
 # ------------------------------------------------------------
@@ -270,7 +261,7 @@ down_all() {
 }
 
 # ------------------------------------------------------------
-# Stack menu (Start / Down)
+# Stack menu
 # ------------------------------------------------------------
 stack_menu() {
     local action
@@ -280,8 +271,10 @@ stack_menu() {
         echo "      STACK: $COMPOSE_FILE"
         echo "========================================"
         echo
-        echo "1. Start"
+        echo "1. Start dev environment"
         echo "2. Down (removes containers AND volumes)"
+        echo "3. Build and start"
+        echo "4. Start from images"
         echo
         echo "0. Back"
         echo
@@ -289,8 +282,10 @@ stack_menu() {
         read -r -p "Select an option: " action
 
         case "$action" in
-            1) start_stack; pause ;;
+            1) start_local; pause ;;
             2) down_stack; pause ;;
+            3) start_in_containers --build; pause ;;
+            4) start_in_containers --no-build --pull never; pause ;;
             0) return 0 ;;
             *) echo; echo "[ERROR] Invalid option."; pause ;;
         esac

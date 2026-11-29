@@ -1,0 +1,17 @@
+services:
+  sales:
+    build: ../../repositories/sales
+    env_file: ../../env_files/.env
+    environment:
+      SALES_PORT: 8080
+      SALES_DB_HOST: sales-db
+      SALES_DB_PORT: 5432
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+    ports:
+      - "${SALES_PORT:-8080}:8080"
+    depends_on:
+      sales-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy

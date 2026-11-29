@@ -79,16 +79,20 @@ echo ========================================
 echo       STACK: !COMPOSE_FILE!
 echo ========================================
 echo.
-echo 1. Start
+echo 1. Start dev environment
 echo 2. Down (removes containers AND volumes)
+echo 3. Build and start
+echo 4. Start from images
 echo.
 echo 0. Back
 echo.
 set "ACTION="
 set /p "ACTION=Select an option: "
 
-if "!ACTION!"=="1" goto start_stack
+if "!ACTION!"=="1" goto start_local
 if "!ACTION!"=="2" goto down_stack
+if "!ACTION!"=="3" goto start_containers
+if "!ACTION!"=="4" goto start_containers
 if "!ACTION!"=="0" goto menu
 
 echo.
@@ -185,30 +189,44 @@ pause
 goto menu
 
 
-:start_stack
-cls
-echo ========================================
-echo       START: !COMPOSE_FILE!
-echo ========================================
-echo.
+:start_local
+call :check_stack
+if not errorlevel 1 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0start-local.ps1" "!COMPOSE_FILE!"
+pause
+goto stack_menu
 
+
+:start_containers
+call :check_stack
+if errorlevel 1 (
+    pause
+    goto stack_menu
+)
+
+if "!ACTION!"=="3" (
+    docker compose -f "!COMPOSE_FILE!" up -d --build
+) else (
+    docker compose -f "!COMPOSE_FILE!" up -d --no-build --pull never
+)
+pause
+goto stack_menu
+
+
+:check_stack
 docker info >nul 2>&1
 if errorlevel 1 (
     echo [ERROR] Docker is not running. Start Docker Desktop and retry.
-    pause
-    goto stack_menu
+    exit /b 1
 )
 
 if not exist "env_files\.env" (
     echo [ERROR] env_files\.env not found. Copy the .example file and fill it in.
-    pause
-    goto stack_menu
+    exit /b 1
 )
 
 if not exist "!COMPOSE_FILE!" (
     echo [ERROR] !COMPOSE_FILE! not found.
-    pause
-    goto stack_menu
+    exit /b 1
 )
 
 REM Required repositories for this stack (optional file: <compose name>.repos)
@@ -219,27 +237,12 @@ if exist "!REPOS_FILE!" (
     for %%R in (!REQUIRED!) do (
         if not exist "repositories\%%R\.git" (
             echo [ERROR] Repository %%R not found. Use the clone option first.
-            pause
-            goto stack_menu
+            exit /b 1
         )
     )
 )
 
-docker compose -f "!COMPOSE_FILE!" up -d
-set "EXITCODE=!errorlevel!"
-
-echo.
-if not "!EXITCODE!"=="0" (
-    echo ========================================
-    echo [ERROR] Docker Compose failed with exit code !EXITCODE!.
-    echo         Read the messages above before continuing.
-    echo ========================================
-) else (
-    echo [SUCCESS] !COMPOSE_FILE! started.
-)
-echo.
-pause
-goto stack_menu
+exit /b 0
 
 
 :down_stack

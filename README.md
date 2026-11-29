@@ -98,6 +98,41 @@ include:
 
 This approach allows multiple microservices to be started together while keeping their individual Docker Compose configurations independent.
 
+### Available environments
+
+| Compose file | Env example (copy to `env_files/.env`) | Services |
+|---|---|---|
+| `sales_rabbitmq.yaml` | `.env.example.sales_rabbitmq` | Sales, RabbitMQ |
+| `tickets_rabbitmq.yaml` | `.env.example.tickets_rabbitmq` | Tickets, RabbitMQ |
+| `tickets_rabbitmq_sales.yaml` | `.env.example.tickets_sales_rabbitmq` | Tickets, Sales, RabbitMQ |
+| `tickets_rabbitmq_sales_notifications.yaml` | `.env.example.tickets_sales_notifications_rabbitmq` | Tickets, Sales, Notifications, RabbitMQ |
+
+Notifications adds its PostgreSQL on port `5434` and its pgAdmin on port `5052`.
+
+The full environment includes the Sales, Tickets and Notifications applications. Copy
+`env_files/.env.example.tickets_sales_notifications_rabbitmq` to `env_files/.env`
+and configure it before starting. The default application ports are 8080, 8081
+and 8082 respectively. **Start dev environment** runs the apps on the host with the addresses in
+that file. In container mode, the apps use the service names and internal ports
+on the Docker network.
+Keep `RUSTFS_BUCKET=ticket-qr`: the Tickets infrastructure creates that bucket.
+
+All four repositories must be present under `repositories/`. Use the clone option
+in the setup menu if any are missing. To build and start the full environment in
+containers, choose **3. Build and start** or run the following from the configuration
+root:
+
+```bash
+docker compose -f docker_composes/tickets_rabbitmq_sales_notifications.yaml up -d --build
+```
+
+The first build can take several minutes. To inspect the services and their logs:
+
+```bash
+docker compose -f docker_composes/tickets_rabbitmq_sales_notifications.yaml ps
+docker compose -f docker_composes/tickets_rabbitmq_sales_notifications.yaml logs -f
+```
+
 ### Adding a new environment
 
 1. Create a new `.yaml` (or `.yml`) file in `docker_composes/`.
@@ -162,8 +197,10 @@ After selecting an environment:
 
 | Option | Description |
 |---|---|
-| `1` | Start the environment |
+| `1` | Start the apps on the host for local development, with their infrastructure in Docker |
 | `2` | Stop the environment and remove its containers and volumes |
+| `3` | Build the application images and start the full environment in Docker |
+| `4` | Start the full environment in Docker using only images already available locally |
 | `0` | Back to the main menu |
 
 ### Clone all repositories
@@ -181,10 +218,20 @@ The script checks that:
 - The Compose file exists.
 - All repositories listed in the `.repos` file (if present) have been cloned.
 
-It then starts the environment using:
+**1. Start dev environment** runs Sales and Notifications with the Gradle wrapper (`bootRun`,
+requires JDK 21) and Tickets with `cargo run` (requires Rust and Cargo). It starts
+the infrastructure first and stops any application containers from the same stack
+to free their ports. The applications get their host settings from `env_files/.env`.
+On macOS and Linux, press Ctrl+C to stop the local apps. On Windows each app opens
+in its own terminal. Stop the local apps before switching to container mode.
+
+For container mode, choose **3. Build and start** to build the apps from source,
+or **4. Start from images** once all application and infrastructure images are
+available in Docker. The two options use these commands:
 
 ```bash
-docker compose -f docker_composes/<environment>.yaml up -d
+docker compose -f docker_composes/<environment>.yaml up -d --build
+docker compose -f docker_composes/<environment>.yaml up -d --no-build --pull never
 ```
 
 ### Stop an environment

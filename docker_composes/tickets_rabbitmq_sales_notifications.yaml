@@ -1,0 +1,17 @@
+name: tickets_sales_notifications_rabbitmq
+
+include:
+  - path: ../repositories/tickets/docker-compose.yaml
+    env_file: ../env_files/.env
+  - path: ../repositories/rabbitMQ/docker-compose.yml
+    env_file: ../env_files/.env
+  - path: ../repositories/sales/docker-compose.yaml
+    env_file: ../env_files/.env
+  - path: ../repositories/notifications/docker-compose.yaml
+    env_file: ../env_files/.env
+  - path: includes/sales.yaml
+    env_file: ../env_files/.env
+  - path: includes/tickets.yaml
+    env_file: ../env_files/.env
+  - path: includes/notifications.yaml
+    env_file: ../env_files/.env
