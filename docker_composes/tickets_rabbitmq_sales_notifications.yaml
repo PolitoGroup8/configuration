@@ -9,3 +9,9 @@ include:
     env_file: ../env_files/.env
   - path: ../repositories/notifications/docker-compose.yaml
     env_file: ../env_files/.env
+  - path: includes/sales.yaml
+    env_file: ../env_files/.env
+  - path: includes/tickets.yaml
+    env_file: ../env_files/.env
+  - path: includes/notifications.yaml
+    env_file: ../env_files/.env
