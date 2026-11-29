@@ -98,6 +98,17 @@ include:
 
 This approach allows multiple microservices to be started together while keeping their individual Docker Compose configurations independent.
 
+### Available environments
+
+| Compose file | Env example (copy to `env_files/.env`) | Services |
+|---|---|---|
+| `sales_rabbitmq.yaml` | `.env.example.sales_rabbitmq` | Sales, RabbitMQ |
+| `tickets_rabbitmq.yaml` | `.env.example.tickets_rabbitmq` | Tickets, RabbitMQ |
+| `tickets_rabbitmq_sales.yaml` | `.env.example.tickets_sales_rabbitmq` | Tickets, Sales, RabbitMQ |
+| `tickets_rabbitmq_sales_notifications.yaml` | `.env.example.tickets_sales_notifications_rabbitmq` | Tickets, Sales, Notifications, RabbitMQ |
+
+Notifications adds its PostgreSQL on port `5434` and its pgAdmin on port `5052`.
+
 ### Adding a new environment
 
 1. Create a new `.yaml` (or `.yml`) file in `docker_composes/`.
