@@ -1,0 +1,26 @@
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.7.5
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:?missing in env_files/.env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?missing in env_files/.env}
+      KC_HEALTH_ENABLED: "true"
+      # Tokens always carry this issuer, also when a container asks for them at keycloak:8080.
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:-8180}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      # Replace the placeholders in realm.json.
+      TEST_CLIENT_SECRET: ${KEYCLOAK_TEST_CLIENT_SECRET:?missing in env_files/.env}
+      TEST_USERS_PASSWORD: ${KEYCLOAK_TEST_USERS_PASSWORD:?missing in env_files/.env}
+    ports:
+      - "${KEYCLOAK_PORT:-8180}:8080"
+    volumes:
+      # Imported only when the realm does not exist: recreate the container after a change.
+      - ../../keycloak/realm.json:/opt/keycloak/data/import/realm.json:ro
+    healthcheck:
+      # The image has no curl: bash asks the management port, ready once the realm is imported.
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s

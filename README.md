@@ -16,6 +16,9 @@ configuration/
 ├── env_files/
 │   └── .env.example.sales_rabbitmq
 │
+├── keycloak/
+│   └── realm.json
+│
 ├── repositories/
 │   ├── sales/
 │   ├── rabbitMQ/
@@ -35,6 +38,7 @@ configuration/
 
 - **`docker_composes/`**: Contains the Docker Compose configurations for the different local environments. Each configuration combines the Compose files of the required microservices using Docker Compose `include`. Each configuration can have an optional `.repos` file listing the repositories it requires (see below).
 - **`env_files/`**: Contains environment configuration examples for each testing environment. Each example combines the variables required by the microservices included in that environment.
+- **`keycloak/`**: Contains the Keycloak realm imported at start-up.
 - **`repositories/`**: Contains the microservice repositories cloned from the GitHub organization.
 - **`scripts/`**: Contains the setup scripts: `setup.bat` for Windows and `setup.sh` for Linux and macOS. Both behave identically.
 
@@ -102,10 +106,13 @@ This approach allows multiple microservices to be started together while keeping
 
 | Compose file | Env example (copy to `env_files/.env`) | Services |
 |---|---|---|
+| `keycloak.yaml` | `.env.example.keycloak` | Keycloak only |
 | `sales_rabbitmq.yaml` | `.env.example.sales_rabbitmq` | Sales, RabbitMQ |
 | `tickets_rabbitmq.yaml` | `.env.example.tickets_rabbitmq` | Tickets, RabbitMQ |
 | `tickets_rabbitmq_sales.yaml` | `.env.example.tickets_sales_rabbitmq` | Tickets, Sales, RabbitMQ |
 | `tickets_rabbitmq_sales_notifications.yaml` | `.env.example.tickets_sales_notifications_rabbitmq` | Tickets, Sales, Notifications, RabbitMQ |
+
+Every environment also starts Keycloak on port `8180` (see [Authentication](#authentication-keycloak)).
 
 Notifications adds its PostgreSQL on port `5434` and its pgAdmin on port `5052`.
 
@@ -132,6 +139,44 @@ The first build can take several minutes. To inspect the services and their logs
 docker compose -f docker_composes/tickets_rabbitmq_sales_notifications.yaml ps
 docker compose -f docker_composes/tickets_rabbitmq_sales_notifications.yaml logs -f
 ```
+
+### Authentication (Keycloak)
+
+At start-up Keycloak imports the `ticketing` realm from `keycloak/realm.json`: roles, clients and
+test users. The admin console is at <http://localhost:8180>, with the `KEYCLOAK_ADMIN_*` credentials
+of `env_files/.env`.
+
+| User | Role | Notes |
+|---|---|---|
+| `anna` | `CUSTOMER` | Owns the `PENDING_PAYMENT` order of the Sales seed data |
+| `ben` | `CUSTOMER` | Owns the `PAID` order of the Sales seed data |
+| `oscar` | `ORGANIZER` | |
+| `gaia` | `GATE_STAFF` | |
+
+All test users share the password `KEYCLOAK_TEST_USERS_PASSWORD`. To get an access token (valid for
+5 minutes), use the `ticketing-test` client, which exists for local development only:
+
+```bash
+curl -s http://localhost:8180/realms/ticketing/protocol/openid-connect/token \
+  -d grant_type=password -d client_id=ticketing-test \
+  -d client_secret=ticketing-test-dev-secret \
+  -d username=anna -d password=ticketing-demo
+```
+
+What the services must check in the token:
+
+| Claim | Value |
+|---|---|
+| `iss` | `http://localhost:8180/realms/ticketing`, in containers too |
+| `aud` | `ticketing-api` |
+| `sub` | ID of the user |
+| `realm_access.roles` | `CUSTOMER`, `ORGANIZER` or `GATE_STAFF` |
+
+The signing keys are at `<base>/realms/ticketing/protocol/openid-connect/certs`, where `<base>` is
+`http://localhost:8180` on the host and `http://keycloak:8080` in containers.
+
+An existing realm is not imported again: after a change to `realm.json`, stop the environment and
+start it again. Changes made in the admin console are lost at that point.
 
 ### Adding a new environment
 

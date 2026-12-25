@@ -15,3 +15,5 @@ include:
     env_file: ../env_files/.env
   - path: includes/notifications.yaml
     env_file: ../env_files/.env
+  - path: includes/keycloak.yaml
+    env_file: ../env_files/.env
