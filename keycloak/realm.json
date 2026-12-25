@@ -1,0 +1,136 @@
+{
+  "realm": "ticketing",
+  "enabled": true,
+  "displayName": "Ticketing",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      {
+        "name": "CUSTOMER",
+        "description": "Buys tickets and manages own orders"
+      },
+      {
+        "name": "ORGANIZER",
+        "description": "Manages own events and reads own sales"
+      },
+      {
+        "name": "GATE_STAFF",
+        "description": "Scans tickets at the venue entrance"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "ticketing-api",
+      "name": "Audience of the backend services (Sales, Tickets, Payments, Notifications)",
+      "enabled": true,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "bearerOnly": true
+    },
+    {
+      "clientId": "ticketing-test",
+      "name": "Local development only: gets user tokens with username and password",
+      "enabled": true,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "secret": "${TEST_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "protocolMappers": [
+        {
+          "name": "ticketing-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "ticketing-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": "99999999-9999-9999-9999-999999999991",
+      "username": "anna",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Anna",
+      "lastName": "Customer",
+      "email": "anna@example.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${TEST_USERS_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CUSTOMER"
+      ]
+    },
+    {
+      "id": "99999999-9999-9999-9999-999999999992",
+      "username": "ben",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Ben",
+      "lastName": "Customer",
+      "email": "ben@example.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${TEST_USERS_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CUSTOMER"
+      ]
+    },
+    {
+      "id": "7975f35d-b23d-4427-9f4f-6afa4f2c9d23",
+      "username": "oscar",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Oscar",
+      "lastName": "Organizer",
+      "email": "oscar@example.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${TEST_USERS_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ORGANIZER"
+      ]
+    },
+    {
+      "id": "217675a9-cb94-4305-9a84-57f55d9f2dda",
+      "username": "gaia",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Gaia",
+      "lastName": "Gate",
+      "email": "gaia@example.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${TEST_USERS_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "GATE_STAFF"
+      ]
+    }
+  ]
+}

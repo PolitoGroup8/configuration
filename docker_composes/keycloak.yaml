@@ -1,0 +1,5 @@
+name: keycloak
+
+include:
+  - path: includes/keycloak.yaml
+    env_file: ../env_files/.env
