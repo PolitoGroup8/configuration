@@ -156,30 +156,8 @@ check_stack() {
     return 0
 }
 
-fetch_stripe_webhook_secret() {
-    if ! docker compose -f "$COMPOSE_FILE" config --services 2>/dev/null | grep -qx "stripe-cli"; then
-        return 0
-    fi
-
-    local stripe_key=""
-    stripe_key="$(grep -E '^STRIPE_SECRET_KEY=' env_files/.env | head -n1 | cut -d= -f2- | tr -d '\r')"
-    if [[ -z "$stripe_key" ]]; then
-        return 0
-    fi
-
-    echo "[INFO] Fetching Stripe webhook signing secret..."
-    local whsec=""
-    whsec="$(docker run --rm stripe/stripe-cli:latest listen --api-key "$stripe_key" --device-name stripe-cli --print-secret 2>/dev/null | tr -d '\r')"
-    if [[ -n "$whsec" ]]; then
-        export STRIPE_WEBHOOK_SECRET="$whsec"
-    else
-        echo "[WARNING] Could not fetch STRIPE_WEBHOOK_SECRET from stripe-cli."
-    fi
-}
-
 start_in_containers() {
     check_stack || return 1
-    fetch_stripe_webhook_secret
     docker compose -f "$COMPOSE_FILE" up -d "$@"
 }
 

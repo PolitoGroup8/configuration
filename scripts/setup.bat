@@ -217,31 +217,9 @@ if errorlevel 1 (
     goto stack_menu
 )
 
-call :fetch_stripe_webhook_secret
-
 docker compose -f "!COMPOSE_FILE!" up -d --build
 pause
 goto stack_menu
-
-
-:fetch_stripe_webhook_secret
-docker compose -f "!COMPOSE_FILE!" config --services 2>nul | findstr /x /c:"stripe-cli" >nul
-if errorlevel 1 exit /b 0
-
-set "STRIPE_KEY="
-for /f "usebackq eol=# tokens=1,* delims==" %%A in ("env_files\.env") do (
-    if "%%A"=="STRIPE_SECRET_KEY" set "STRIPE_KEY=%%B"
-)
-if not defined STRIPE_KEY exit /b 0
-
-echo [INFO] Fetching Stripe webhook signing secret...
-for /f "delims=" %%W in ('docker run --rm stripe/stripe-cli:latest listen --api-key "!STRIPE_KEY!" --device-name stripe-cli --print-secret 2^>nul') do (
-    set "STRIPE_WEBHOOK_SECRET=%%W"
-)
-if not defined STRIPE_WEBHOOK_SECRET (
-    echo [WARNING] Could not fetch STRIPE_WEBHOOK_SECRET from stripe-cli.
-)
-exit /b 0
 
 
 :check_stack
