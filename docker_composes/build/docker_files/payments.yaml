@@ -8,6 +8,9 @@ services:
       PAYMENTS_DB_PORT: 5432
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
+      # The tokens say localhost, but inside the container the keys are at authentication:8080.
+      KEYCLOAK_ISSUER_URI: http://localhost:${KEYCLOAK_PORT:-8180}/realms/ticketing
+      KEYCLOAK_JWK_SET_URI: http://authentication:8080/realms/ticketing/protocol/openid-connect/certs
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
     ports:
       - "${PAYMENTS_PORT:-8083}:8083"
