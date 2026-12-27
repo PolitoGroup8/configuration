@@ -16,9 +16,6 @@ configuration/
 ├── env_files/
 │   └── .env.example.sales_rabbitmq
 │
-├── keycloak/
-│   └── realm.json
-│
 ├── repositories/
 │   ├── sales/
 │   ├── rabbitMQ/
@@ -38,7 +35,6 @@ configuration/
 
 - **`docker_composes/`**: Contains the Docker Compose configurations for the different local environments. Each configuration combines the Compose files of the required microservices using Docker Compose `include`. Each configuration can have an optional `.repos` file listing the repositories it requires (see below).
 - **`env_files/`**: Contains environment configuration examples for each testing environment. Each example combines the variables required by the microservices included in that environment.
-- **`keycloak/`**: Contains the Keycloak realm imported at start-up.
 - **`repositories/`**: Contains the microservice repositories cloned from the GitHub organization.
 - **`scripts/`**: Contains the setup scripts: `setup.bat` for Windows and `setup.sh` for Linux and macOS. Both behave identically.
 
@@ -104,19 +100,16 @@ This approach allows multiple microservices to be started together while keeping
 
 ### Available environments
 
-| Compose file | Env example (copy to `env_files/.env`) | Services |
-|---|---|---|
-| `keycloak.yaml` | `.env.example.keycloak` | Keycloak only |
-| `sales_rabbitmq.yaml` | `.env.example.sales_rabbitmq` | Sales, RabbitMQ |
-| `tickets_rabbitmq.yaml` | `.env.example.tickets_rabbitmq` | Tickets, RabbitMQ |
-| `tickets_rabbitmq_sales.yaml` | `.env.example.tickets_sales_rabbitmq` | Tickets, Sales, RabbitMQ |
+| Compose file                                | Env example (copy to `env_files/.env`)              | Services                                |
+| ------------------------------------------- | --------------------------------------------------- | --------------------------------------- |
+| `sales_rabbitmq.yaml`                       | `.env.example.sales_rabbitmq`                       | Sales, RabbitMQ                         |
+| `tickets_rabbitmq.yaml`                     | `.env.example.tickets_rabbitmq`                     | Tickets, RabbitMQ                       |
+| `tickets_rabbitmq_sales.yaml`               | `.env.example.tickets_sales_rabbitmq`               | Tickets, Sales, RabbitMQ                |
 | `tickets_rabbitmq_sales_notifications.yaml` | `.env.example.tickets_sales_notifications_rabbitmq` | Tickets, Sales, Notifications, RabbitMQ |
-
-Every environment also starts Keycloak on port `8180` (see [Authentication](#authentication-keycloak)).
 
 Notifications adds its PostgreSQL on port `5434` and its pgAdmin on port `5052`.
 
-The full environment includes the Sales, Tickets and Notifications applications. Copy
+The full environment docker_files the Sales, Tickets and Notifications applications. Copy
 `env_files/.env.example.tickets_sales_notifications_rabbitmq` to `env_files/.env`
 and configure it before starting. The default application ports are 8080, 8081
 and 8082 respectively. **Start dev environment** runs the apps on the host with the addresses in
@@ -139,44 +132,6 @@ The first build can take several minutes. To inspect the services and their logs
 docker compose -f docker_composes/tickets_rabbitmq_sales_notifications.yaml ps
 docker compose -f docker_composes/tickets_rabbitmq_sales_notifications.yaml logs -f
 ```
-
-### Authentication (Keycloak)
-
-At start-up Keycloak imports the `ticketing` realm from `keycloak/realm.json`: roles, clients and
-test users. The admin console is at <http://localhost:8180>, with the `KEYCLOAK_ADMIN_*` credentials
-of `env_files/.env`.
-
-| User | Role | Notes |
-|---|---|---|
-| `anna` | `CUSTOMER` | Owns the `PENDING_PAYMENT` order of the Sales seed data |
-| `ben` | `CUSTOMER` | Owns the `PAID` order of the Sales seed data |
-| `oscar` | `ORGANIZER` | |
-| `gaia` | `GATE_STAFF` | |
-
-All test users share the password `KEYCLOAK_TEST_USERS_PASSWORD`. To get an access token (valid for
-5 minutes), use the `ticketing-test` client, which exists for local development only:
-
-```bash
-curl -s http://localhost:8180/realms/ticketing/protocol/openid-connect/token \
-  -d grant_type=password -d client_id=ticketing-test \
-  -d client_secret=ticketing-test-dev-secret \
-  -d username=anna -d password=ticketing-demo
-```
-
-What the services must check in the token:
-
-| Claim | Value |
-|---|---|
-| `iss` | `http://localhost:8180/realms/ticketing`, in containers too |
-| `aud` | `ticketing-api` |
-| `sub` | ID of the user |
-| `realm_access.roles` | `CUSTOMER`, `ORGANIZER` or `GATE_STAFF` |
-
-The signing keys are at `<base>/realms/ticketing/protocol/openid-connect/certs`, where `<base>` is
-`http://localhost:8180` on the host and `http://keycloak:8080` in containers.
-
-An existing realm is not imported again: after a change to `realm.json`, stop the environment and
-start it again. Changes made in the admin console are lost at that point.
 
 ### Adding a new environment
 
@@ -229,24 +184,24 @@ The menu is built dynamically. Every Compose file found in `docker_composes/` is
 
 The numbers of the global actions shift as environments are added.
 
-| Option | Description |
-|---|---|
-| `1..N` | Select an environment and open its menu |
-| `N+1` | Clone all configured repositories from GitHub |
-| `N+2` | Stop all environments and remove containers and volumes |
-| `0` | Exit |
+| Option | Description                                             |
+| ------ | ------------------------------------------------------- |
+| `1..N` | Select an environment and open its menu                 |
+| `N+1`  | Clone all configured repositories from GitHub           |
+| `N+2`  | Stop all environments and remove containers and volumes |
+| `0`    | Exit                                                    |
 
 ### Environment menu
 
 After selecting an environment:
 
-| Option | Description |
-|---|---|
-| `1` | Start the apps on the host for local development, with their infrastructure in Docker |
-| `2` | Stop the environment and remove its containers and volumes |
-| `3` | Build the application images and start the full environment in Docker |
-| `4` | Start the full environment in Docker using only images already available locally |
-| `0` | Back to the main menu |
+| Option | Description                                                                           |
+| ------ | ------------------------------------------------------------------------------------- |
+| `1`    | Start the apps on the host for local development, with their infrastructure in Docker |
+| `2`    | Stop the environment and remove its containers and volumes                            |
+| `3`    | Build the application images and start the full environment in Docker                 |
+| `4`    | Start the full environment in Docker using only images already available locally      |
+| `0`    | Back to the main menu                                                                 |
 
 ### Clone all repositories
 
@@ -320,11 +275,11 @@ To check the line endings of a cloned repository, run `git ls-files --eol`: the 
 
 ## Troubleshooting
 
-| Problem | Cause and fix |
-|---|---|
-| `docker_composes\ folder not found` | The script could not find `docker_composes/` in any parent directory. Check that the folder exists and that the script is inside the project. |
-| `No compose files found` | `docker_composes/` has no `.yaml` or `.yml` files. |
-| `env_files/.env not found` | Copy the example file from `env_files/` and name it `.env`. |
-| `Repository ... not found` | Run **Clone all repositories** first. |
-| Container fails with `Illegal option -` | A script has CRLF line endings. See [Line endings](#line-endings). |
-| `bash\r` or `$'\r': command not found` on Linux/macOS | `setup.sh` was saved with CRLF. Run `sed -i 's/\r$//' scripts/setup.sh` (on macOS: `sed -i '' 's/\r$//' scripts/setup.sh`). |
+| Problem                                               | Cause and fix                                                                                                                                 |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docker_composes\ folder not found`                   | The script could not find `docker_composes/` in any parent directory. Check that the folder exists and that the script is inside the project. |
+| `No compose files found`                              | `docker_composes/` has no `.yaml` or `.yml` files.                                                                                            |
+| `env_files/.env not found`                            | Copy the example file from `env_files/` and name it `.env`.                                                                                   |
+| `Repository ... not found`                            | Run **Clone all repositories** first.                                                                                                         |
+| Container fails with `Illegal option -`               | A script has CRLF line endings. See [Line endings](#line-endings).                                                                            |
+| `bash\r` or `$'\r': command not found` on Linux/macOS | `setup.sh` was saved with CRLF. Run `sed -i 's/\r$//' scripts/setup.sh` (on macOS: `sed -i '' 's/\r$//' scripts/setup.sh`).                   |

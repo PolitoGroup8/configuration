@@ -1,7 +1,7 @@
 services:
   tickets:
-    build: ../../repositories/tickets
-    env_file: ../../env_files/.env
+    build: ../../../repositories/tickets
+    env_file: ../../../env_files/.env
     environment:
       TICKETS_PORT: 3000
       TICKETS_DB_HOST: postgres

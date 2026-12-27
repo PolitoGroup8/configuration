@@ -1,0 +1,32 @@
+services:
+  payments:
+    build: ../../../repositories/payments
+    env_file: ../../../env_files/.env
+    environment:
+      PAYMENTS_PORT: 8083
+      PAYMENTS_DB_HOST: PAYMENTS-db
+      PAYMENTS_DB_PORT: 5432
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+    ports:
+      - "${PAYMENTS_PORT:-8083}:8083"
+    depends_on:
+      PAYMENTS-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  stripe-cli:
+    image: stripe/stripe-cli:latest
+    container_name: stripe-cli
+    env_file: ../../../env_files/.env
+    command: >
+      listen
+      --api-key ${STRIPE_SECRET_KEY}
+      --device-name stripe-cli
+      --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired
+      --forward-to http://payments:8083${STRIPE_WEBHOOK_PATH:-/api/payments/payment-complete}
+    depends_on:
+      - payments
+    restart: unless-stopped
