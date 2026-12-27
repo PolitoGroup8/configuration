@@ -8,9 +8,6 @@ services:
       NOTIFICATIONS_DB_PORT: 5432
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
-      # The tokens say localhost, but inside the container the keys are at authentication:8080.
-      KEYCLOAK_ISSUER_URI: http://localhost:${KEYCLOAK_PORT:-8180}/realms/ticketing
-      KEYCLOAK_JWK_SET_URI: http://authentication:8080/realms/ticketing/protocol/openid-connect/certs
     ports:
       - "${NOTIFICATIONS_PORT:-8082}:8082"
     depends_on:
