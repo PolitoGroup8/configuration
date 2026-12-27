@@ -12,6 +12,7 @@ services:
       # The tokens say localhost, but inside the container the keys are at authentication:8080.
       KEYCLOAK_ISSUER_URI: http://localhost:${KEYCLOAK_PORT:-8180}/realms/ticketing
       KEYCLOAK_JWK_SET_URI: http://authentication:8080/realms/ticketing/protocol/openid-connect/certs
+      KEYCLOAK_TOKEN_URI: http://authentication:8080/realms/ticketing/protocol/openid-connect/token
     ports:
       - "${SALES_PORT:-8080}:8080"
     depends_on:
