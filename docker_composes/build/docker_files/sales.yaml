@@ -1,7 +1,7 @@
 services:
   sales:
-    build: ../../repositories/sales
-    env_file: ../../env_files/.env
+    build: ../../../repositories/sales
+    env_file: ../../../env_files/.env
     environment:
       SALES_PORT: 8080
       SALES_DB_HOST: sales-db

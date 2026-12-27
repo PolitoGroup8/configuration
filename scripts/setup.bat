@@ -25,27 +25,14 @@ if not defined ROOT_FOUND (
 :menu
 cls
 echo ========================================
-echo       TICKETING - SELECT STACK
+echo       TICKETING - MAIN MENU
 echo ========================================
 echo.
-
-REM Scan available compose files
-set "COUNT=0"
-for %%F in (docker_composes\*.yaml docker_composes\*.yml) do (
-    set /a COUNT+=1
-    set "COMPOSE_!COUNT!=%%F"
-    set "BASE_!COUNT!=%%~dpnF"
-    echo !COUNT!. %%~nxF
-)
-
-if "!COUNT!"=="0" echo [WARNING] No compose files found in docker_composes\.
-
-set /a CLONE_NUM=COUNT+1
-set /a DOWNALL_NUM=COUNT+2
-
+echo 1. DEV
+echo 2. BUILD
 echo.
-echo !CLONE_NUM!. Clone all repositories
-echo !DOWNALL_NUM!. Stop everything (removes containers AND volumes)
+echo 3. Clone all repositories
+echo 4. Stop everything (removes containers AND volumes)
 echo.
 echo 0. Exit
 echo.
@@ -53,15 +40,53 @@ set "CHOICE="
 set /p "CHOICE=Select an option: "
 
 if "!CHOICE!"=="0" goto exit
-if "!CHOICE!"=="!CLONE_NUM!" goto clone_all
-if "!CHOICE!"=="!DOWNALL_NUM!" goto down_all
+if "!CHOICE!"=="1" (
+    set "STACK_ENV=dev"
+    goto select_stack
+)
+if "!CHOICE!"=="2" (
+    set "STACK_ENV=build"
+    goto select_stack
+)
+if "!CHOICE!"=="3" goto clone_all
+if "!CHOICE!"=="4" goto down_all
+
+echo.
+echo [ERROR] Invalid option.
+pause
+goto menu
+
+
+:select_stack
+cls
+echo ========================================
+echo       TICKETING - SELECT STACK [!STACK_ENV!]
+echo ========================================
+echo.
+
+REM Scan available compose files in selected environment folder
+set "COUNT=0"
+for %%F in (docker_composes\!STACK_ENV!\*.yaml docker_composes\!STACK_ENV!\*.yml) do (
+    set /a COUNT+=1
+    set "COMPOSE_!COUNT!=%%F"
+    echo !COUNT!. %%~nxF
+)
+
+if "!COUNT!"=="0" echo [WARNING] No compose files found in docker_composes\!STACK_ENV!\.
+
+echo.
+echo 0. Back
+echo.
+set "CHOICE="
+set /p "CHOICE=Select an option: "
+
+if "!CHOICE!"=="0" goto menu
 
 REM Validate: must be a number between 1 and COUNT
 set "COMPOSE_FILE="
 for /l %%I in (1,1,!COUNT!) do (
     if "!CHOICE!"=="%%I" (
         set "COMPOSE_FILE=!COMPOSE_%%I!"
-        set "COMPOSE_BASE=!BASE_%%I!"
     )
 )
 
@@ -70,7 +95,7 @@ if defined COMPOSE_FILE goto stack_menu
 echo.
 echo [ERROR] Invalid option.
 pause
-goto menu
+goto select_stack
 
 
 :stack_menu
@@ -79,21 +104,17 @@ echo ========================================
 echo       STACK: !COMPOSE_FILE!
 echo ========================================
 echo.
-echo 1. Start dev environment
+echo 1. Start
 echo 2. Down (removes containers AND volumes)
-echo 3. Build and start
-echo 4. Start from images
 echo.
 echo 0. Back
 echo.
 set "ACTION="
 set /p "ACTION=Select an option: "
 
-if "!ACTION!"=="1" goto start_local
+if "!ACTION!"=="1" goto start_containers
 if "!ACTION!"=="2" goto down_stack
-if "!ACTION!"=="3" goto start_containers
-if "!ACTION!"=="4" goto start_containers
-if "!ACTION!"=="0" goto menu
+if "!ACTION!"=="0" goto select_stack
 
 echo.
 echo [ERROR] Invalid option.
@@ -189,13 +210,6 @@ pause
 goto menu
 
 
-:start_local
-call :check_stack
-if not errorlevel 1 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0start-local.ps1" "!COMPOSE_FILE!"
-pause
-goto stack_menu
-
-
 :start_containers
 call :check_stack
 if errorlevel 1 (
@@ -203,11 +217,7 @@ if errorlevel 1 (
     goto stack_menu
 )
 
-if "!ACTION!"=="3" (
-    docker compose -f "!COMPOSE_FILE!" up -d --build
-) else (
-    docker compose -f "!COMPOSE_FILE!" up -d --no-build --pull never
-)
+docker compose -f "!COMPOSE_FILE!" up -d --build
 pause
 goto stack_menu
 
@@ -227,19 +237,6 @@ if not exist "env_files\.env" (
 if not exist "!COMPOSE_FILE!" (
     echo [ERROR] !COMPOSE_FILE! not found.
     exit /b 1
-)
-
-REM Required repositories for this stack (optional file: <compose name>.repos)
-set "REPOS_FILE=!COMPOSE_BASE!.repos"
-if exist "!REPOS_FILE!" (
-    set "REQUIRED="
-    set /p REQUIRED=<"!REPOS_FILE!"
-    for %%R in (!REQUIRED!) do (
-        if not exist "repositories\%%R\.git" (
-            echo [ERROR] Repository %%R not found. Use the clone option first.
-            exit /b 1
-        )
-    )
 )
 
 exit /b 0
@@ -314,12 +311,14 @@ if /i not "!CONFIRM!"=="y" (
     goto menu
 )
 
-for %%F in (docker_composes\*.yaml docker_composes\*.yml) do (
-    echo [INFO] Stopping %%F...
-    docker compose -f "%%F" down -v --remove-orphans
-    if errorlevel 1 (
-        echo [ERROR] Failed to stop %%F.
-        set "HAS_ERROR=1"
+for %%D in (dev build) do (
+    for %%F in (docker_composes\%%D\*.yaml docker_composes\%%D\*.yml) do (
+        echo [INFO] Stopping %%F...
+        docker compose -f "%%F" down -v --remove-orphans
+        if errorlevel 1 (
+            echo [ERROR] Failed to stop %%F.
+            set "HAS_ERROR=1"
+        )
     )
 )
 

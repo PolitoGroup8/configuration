@@ -31,14 +31,22 @@ cd "$ROOT" || exit 1
 
 COMPOSES=()
 COMPOSE_FILE=""
-COMPOSE_BASE=""
 
 scan_composes() {
     COMPOSES=()
-    local f
-    for f in docker_composes/*.yaml docker_composes/*.yml; do
-        [[ -e "$f" ]] && COMPOSES+=("$f")
-    done
+    local target_dir="${1:-}"
+    local f d
+    if [[ -n "$target_dir" ]]; then
+        for f in "docker_composes/$target_dir"/*.yaml "docker_composes/$target_dir"/*.yml; do
+            [[ -e "$f" ]] && COMPOSES+=("$f")
+        done
+    else
+        for d in dev build; do
+            for f in "docker_composes/$d"/*.yaml "docker_composes/$d"/*.yml; do
+                [[ -e "$f" ]] && COMPOSES+=("$f")
+            done
+        done
+    fi
 }
 
 # ------------------------------------------------------------
@@ -145,26 +153,7 @@ check_stack() {
         return 1
     fi
 
-    # Required repositories for this stack (optional file: <compose name>.repos)
-    local repos_file="${COMPOSE_BASE}.repos"
-    if [[ -f "$repos_file" ]]; then
-        local required=""
-        read -r required < "$repos_file" || true
-        required="${required%$'\r'}"
-        local repo
-        for repo in $required; do
-            if [[ ! -d "repositories/$repo/.git" ]]; then
-                echo "[ERROR] Repository $repo not found. Use the clone option first."
-                return 1
-            fi
-        done
-    fi
     return 0
-}
-
-start_local() {
-    check_stack || return 1
-    bash scripts/start-local.sh "$COMPOSE_FILE"
 }
 
 start_in_containers() {
@@ -271,10 +260,8 @@ stack_menu() {
         echo "      STACK: $COMPOSE_FILE"
         echo "========================================"
         echo
-        echo "1. Start dev environment"
+        echo "1. Start"
         echo "2. Down (removes containers AND volumes)"
-        echo "3. Build and start"
-        echo "4. Start from images"
         echo
         echo "0. Back"
         echo
@@ -282,13 +269,57 @@ stack_menu() {
         read -r -p "Select an option: " action
 
         case "$action" in
-            1) start_local; pause ;;
+            1) start_in_containers --build; pause ;;
             2) down_stack; pause ;;
-            3) start_in_containers --build; pause ;;
-            4) start_in_containers --no-build --pull never; pause ;;
             0) return 0 ;;
             *) echo; echo "[ERROR] Invalid option."; pause ;;
         esac
+    done
+}
+
+# ------------------------------------------------------------
+# Select stack submenu (dev / build)
+# ------------------------------------------------------------
+select_stack() {
+    local env_dir="$1"
+    local choice count i f
+    while true; do
+        clear
+        echo "========================================"
+        echo "      TICKETING - SELECT STACK [$env_dir]"
+        echo "========================================"
+        echo
+
+        scan_composes "$env_dir"
+        count=${#COMPOSES[@]}
+
+        i=0
+        for f in "${COMPOSES[@]}"; do
+            i=$((i + 1))
+            echo "$i. $(basename "$f")"
+        done
+
+        if [[ $count -eq 0 ]]; then
+            echo "[WARNING] No compose files found in docker_composes/$env_dir/."
+        fi
+
+        echo
+        echo "0. Back"
+        echo
+
+        choice=""
+        read -r -p "Select an option: " choice
+
+        if [[ "$choice" == "0" ]]; then
+            return 0
+        elif [[ "$choice" =~ ^[0-9]+$ ]] && (( choice >= 1 && choice <= count )); then
+            COMPOSE_FILE="${COMPOSES[$((choice - 1))]}"
+            stack_menu
+        else
+            echo
+            echo "[ERROR] Invalid option."
+            pause
+        fi
     done
 }
 
@@ -298,29 +329,14 @@ stack_menu() {
 while true; do
     clear
     echo "========================================"
-    echo "      TICKETING - SELECT STACK"
+    echo "      TICKETING - MAIN MENU"
     echo "========================================"
     echo
-
-    scan_composes
-    count=${#COMPOSES[@]}
-
-    i=0
-    for f in "${COMPOSES[@]}"; do
-        i=$((i + 1))
-        echo "$i. $(basename "$f")"
-    done
-
-    if [[ $count -eq 0 ]]; then
-        echo "[WARNING] No compose files found in docker_composes/."
-    fi
-
-    clone_num=$((count + 1))
-    downall_num=$((count + 2))
-
+    echo "1. DEV"
+    echo "2. BUILD"
     echo
-    echo "$clone_num. Clone all repositories"
-    echo "$downall_num. Stop everything (removes containers AND volumes)"
+    echo "3. Clone all repositories"
+    echo "4. Stop everything (removes containers AND volumes)"
     echo
     echo "0. Exit"
     echo
@@ -328,24 +344,12 @@ while true; do
     choice=""
     read -r -p "Select an option: " choice
 
-    if [[ "$choice" == "0" ]]; then
-        exit 0
-    elif [[ "$choice" == "$clone_num" ]]; then
-        clone_all; pause
-        continue
-    elif [[ "$choice" == "$downall_num" ]]; then
-        down_all; pause
-        continue
-    fi
-
-    # Validate: must be a number between 1 and count
-    if [[ "$choice" =~ ^[0-9]+$ ]] && (( choice >= 1 && choice <= count )); then
-        COMPOSE_FILE="${COMPOSES[$((choice - 1))]}"
-        COMPOSE_BASE="${COMPOSE_FILE%.*}"
-        stack_menu
-    else
-        echo
-        echo "[ERROR] Invalid option."
-        pause
-    fi
+    case "$choice" in
+        1) select_stack "dev" ;;
+        2) select_stack "build" ;;
+        3) clone_all; pause ;;
+        4) down_all; pause ;;
+        0) exit 0 ;;
+        *) echo; echo "[ERROR] Invalid option."; pause ;;
+    esac
 done

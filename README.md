@@ -100,16 +100,16 @@ This approach allows multiple microservices to be started together while keeping
 
 ### Available environments
 
-| Compose file | Env example (copy to `env_files/.env`) | Services |
-|---|---|---|
-| `sales_rabbitmq.yaml` | `.env.example.sales_rabbitmq` | Sales, RabbitMQ |
-| `tickets_rabbitmq.yaml` | `.env.example.tickets_rabbitmq` | Tickets, RabbitMQ |
-| `tickets_rabbitmq_sales.yaml` | `.env.example.tickets_sales_rabbitmq` | Tickets, Sales, RabbitMQ |
+| Compose file                                | Env example (copy to `env_files/.env`)              | Services                                |
+| ------------------------------------------- | --------------------------------------------------- | --------------------------------------- |
+| `sales_rabbitmq.yaml`                       | `.env.example.sales_rabbitmq`                       | Sales, RabbitMQ                         |
+| `tickets_rabbitmq.yaml`                     | `.env.example.tickets_rabbitmq`                     | Tickets, RabbitMQ                       |
+| `tickets_rabbitmq_sales.yaml`               | `.env.example.tickets_sales_rabbitmq`               | Tickets, Sales, RabbitMQ                |
 | `tickets_rabbitmq_sales_notifications.yaml` | `.env.example.tickets_sales_notifications_rabbitmq` | Tickets, Sales, Notifications, RabbitMQ |
 
 Notifications adds its PostgreSQL on port `5434` and its pgAdmin on port `5052`.
 
-The full environment includes the Sales, Tickets and Notifications applications. Copy
+The full environment docker_files the Sales, Tickets and Notifications applications. Copy
 `env_files/.env.example.tickets_sales_notifications_rabbitmq` to `env_files/.env`
 and configure it before starting. The default application ports are 8080, 8081
 and 8082 respectively. **Start dev environment** runs the apps on the host with the addresses in
@@ -184,24 +184,24 @@ The menu is built dynamically. Every Compose file found in `docker_composes/` is
 
 The numbers of the global actions shift as environments are added.
 
-| Option | Description |
-|---|---|
-| `1..N` | Select an environment and open its menu |
-| `N+1` | Clone all configured repositories from GitHub |
-| `N+2` | Stop all environments and remove containers and volumes |
-| `0` | Exit |
+| Option | Description                                             |
+| ------ | ------------------------------------------------------- |
+| `1..N` | Select an environment and open its menu                 |
+| `N+1`  | Clone all configured repositories from GitHub           |
+| `N+2`  | Stop all environments and remove containers and volumes |
+| `0`    | Exit                                                    |
 
 ### Environment menu
 
 After selecting an environment:
 
-| Option | Description |
-|---|---|
-| `1` | Start the apps on the host for local development, with their infrastructure in Docker |
-| `2` | Stop the environment and remove its containers and volumes |
-| `3` | Build the application images and start the full environment in Docker |
-| `4` | Start the full environment in Docker using only images already available locally |
-| `0` | Back to the main menu |
+| Option | Description                                                                           |
+| ------ | ------------------------------------------------------------------------------------- |
+| `1`    | Start the apps on the host for local development, with their infrastructure in Docker |
+| `2`    | Stop the environment and remove its containers and volumes                            |
+| `3`    | Build the application images and start the full environment in Docker                 |
+| `4`    | Start the full environment in Docker using only images already available locally      |
+| `0`    | Back to the main menu                                                                 |
 
 ### Clone all repositories
 
@@ -275,11 +275,11 @@ To check the line endings of a cloned repository, run `git ls-files --eol`: the 
 
 ## Troubleshooting
 
-| Problem | Cause and fix |
-|---|---|
-| `docker_composes\ folder not found` | The script could not find `docker_composes/` in any parent directory. Check that the folder exists and that the script is inside the project. |
-| `No compose files found` | `docker_composes/` has no `.yaml` or `.yml` files. |
-| `env_files/.env not found` | Copy the example file from `env_files/` and name it `.env`. |
-| `Repository ... not found` | Run **Clone all repositories** first. |
-| Container fails with `Illegal option -` | A script has CRLF line endings. See [Line endings](#line-endings). |
-| `bash\r` or `$'\r': command not found` on Linux/macOS | `setup.sh` was saved with CRLF. Run `sed -i 's/\r$//' scripts/setup.sh` (on macOS: `sed -i '' 's/\r$//' scripts/setup.sh`). |
+| Problem                                               | Cause and fix                                                                                                                                 |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docker_composes\ folder not found`                   | The script could not find `docker_composes/` in any parent directory. Check that the folder exists and that the script is inside the project. |
+| `No compose files found`                              | `docker_composes/` has no `.yaml` or `.yml` files.                                                                                            |
+| `env_files/.env not found`                            | Copy the example file from `env_files/` and name it `.env`.                                                                                   |
+| `Repository ... not found`                            | Run **Clone all repositories** first.                                                                                                         |
+| Container fails with `Illegal option -`               | A script has CRLF line endings. See [Line endings](#line-endings).                                                                            |
+| `bash\r` or `$'\r': command not found` on Linux/macOS | `setup.sh` was saved with CRLF. Run `sed -i 's/\r$//' scripts/setup.sh` (on macOS: `sed -i '' 's/\r$//' scripts/setup.sh`).                   |
